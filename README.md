@@ -1,3 +1,5 @@
+![求职工具库](assets/banner.png)
+
 # 求职工具库 · job-search-toolkit
 
 给正在找校招、实习的同学准备的一套开源工具：
