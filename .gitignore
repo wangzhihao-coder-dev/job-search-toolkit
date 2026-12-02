@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 抓取产生的原始数据和中间文件（体积大，自己跑出来即可）
+job-crawler/raw_全岗位/
+job-crawler/norm/
+job-crawler/logs/
+job-crawler/*.xlsx
+# 抖音下载和转写结果
+skills/douyin-interview-analysis/scripts/output/
+*.mp4
+*.wav

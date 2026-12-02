@@ -1,0 +1,22 @@
+import os,json,collections,re,random,hashlib
+D=json.load(open(os.path.join(os.environ.get('JOB_RAW_DIR') or '../raw_全岗位','_all.json'),encoding='utf-8')); N=len(D)
+H=['行业','公司','岗位','类型','项目','BU','职能','地点','JD','发布','截止','状态','链接','来源']
+for i,h in enumerate(H):
+    v=[r[i] for r in D]; print(h,'空%d'%sum(not x for x in v),'不同值%d'%len(set(v)),'最长%d'%max(map(len,v)),'首尾空白%d'%sum(x!=x.strip() for x in v))
+print('发布格式异常',collections.Counter(r[9] for r in D if r[9] and not re.fullmatch(r'\d{4}-\d\d-\d\d',r[9])).most_common(8)); print('发布年份',collections.Counter(r[9][:4] for r in D))
+print('未来发布',sum(r[9][:10]>'2026-12-01' for r in D if r[9][:2]=='20'),'发布早于2026-06且在招',sum('2'<r[9]<'2026-06' and r[11]=='在招' for r in D))
+print('截止有值',sum(bool(r[10]) for r in D),collections.Counter(r[10] for r in D if r[10] and not re.fullmatch(r'\d{4}-\d\d-\d\d',r[10])).most_common(5))
+k=collections.Counter((r[1],r[2],r[8][:400],r[7]) for r in D); print('公司+岗位+JD+地点重复 多余行',sum(c-1 for c in k.values()))
+k=collections.Counter((r[1],re.sub(r'[（(][JjA-Z]+\d+[)）]','',r[2])) for r in D); print('公司+岗位名重复多余',sum(c-1 for c in k.values())); print(k.most_common(15))
+print('JD短<40',sum(0<len(r[8])<40 for r in D),'含HTML',sum(bool(re.search(r'<[a-z/]+|&[a-z]+;|&#\d+',r[8])) for r in D),'截断6000',sum(len(r[8])>=6000 for r in D),'英文JD',sum(len(re.findall('[a-zA-Z]',r[8]))>0.7*max(1,len(r[8])) for r in D if r[8]))
+print('JD占位',collections.Counter(r[8][:30] for r in D if 0<len(r[8])<60).most_common(8))
+print('岗位名含编码',sum(bool(re.search(r'[(（]?[JMA-Z]{1,4}\d{4,}[)）]?',r[2])) for r in D),'岗位名含地名括号',sum(bool(re.search(r'[（(][^）)]*(北京|上海|深圳|省|市|分公司)',r[2])) for r in D),'岗位名含届',sum(bool(re.search(r'2[6789]届|202[678]',r[2])) for r in D),'岗位名含年以外多行',sum('\n' in r[2] for r in D))
+print('类型疑错:校招但名含实习',sum(r[3]=='校招' and bool(re.search('实习|intern\b',r[2],re.I)) for r in D),collections.Counter(r[1] for r in D if r[3]=='校招' and re.search('实习|intern\b',r[2],re.I)).most_common(8),'实习但名含校招',sum(r[3]=='实习' and bool(re.search('校招|应届|秋招',r[2])) for r in D),collections.Counter(r[1] for r in D if r[3]=='实习' and re.search('校招|应届|秋招',r[2])).most_common(6))
+print('疑似社招',sum(bool(re.search(r'[3-9]\s*年(以上|及以上)',r[8])) for r in D),collections.Counter(r[1] for r in D if re.search(r'[3-9]\s*年(以上|及以上)',r[8])).most_common(15))
+print('高级/总监',collections.Counter(r[1] for r in D if re.search('总监|负责人|资深|专家|Head|Director',r[2])).most_common(8))
+print('海外地点',sum(bool(re.search('[A-Za-z]{4}|新加坡|英国|美国|日本|德国|泰国|墨西哥|首尔|马德里|香港|台湾|台北',r[7])) for r in D),'地点含英文',sum(bool(re.search('[A-Za-z]{3}',r[7])) for r in D),'地点含省',sum('省' in r[7] for r in D),'含区县',sum(bool(re.search('区|县',r[7])) for r in D),'仅全国类',sum(bool(re.fullmatch('全国|中国|不限|中国内地|.*可选',r[7])) for r in D),'地点数>10',sum(r[7].count('/')>10 for r in D))
+print('公司名',[c for c in sorted({r[1] for r in D})])
+print('其他国企',sum(r[1]=='其他国企' for r in D)); print('非目标(店铺/保险营销等)',collections.Counter(r[1] for r in D if re.search('店铺|门店|营业员|导购|客服|保洁|司机|普工|操作工|技工',r[2]+r[4])).most_common(10))
+print('链接非唯一(列表页)',[(u[:60],c) for u,c in collections.Counter(r[12] for r in D).most_common(8)]); print('链接空/非http',sum(not r[12].startswith('http') for r in D))
+print('BU异常',sum(bool(re.fullmatch(r'[\W\d_]+',r[5] or 'a')) for r in D),'BU=地名',sum(bool(re.fullmatch(r'.{2,4}(市|区|省)',r[5])) for r in D),'推断',sum('推断' in r[5] for r in D),'BU>60字',sum(len(r[5])>60 for r in D),[x for x,_ in collections.Counter(r[5] for r in D if len(r[5])<4 and r[5]).most_common(40)])
+print('职能==BU',sum(bool(r[6]) and r[6]==r[5] for r in D),'职能带地名或公司',sum(bool(re.search('分公司|分行|中心|部$',r[6])) for r in D),'无意义',collections.Counter(r[6] for r in D if re.search('不限|其他|其它|未定|课题|职位|#|\*',r[6])).most_common(15))

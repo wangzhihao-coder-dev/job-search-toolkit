@@ -1,0 +1,9 @@
+# 岗位抓取
+requests
+playwright
+openpyxl
+numpy
+scikit-learn
+# 抖音面经
+faster-whisper
+imageio-ffmpeg
